@@ -15,16 +15,17 @@ jobs:
       - name: ビルドツールの準備
         uses: microsoft/setup-msbuild@v2
 
-      - name: 必要な部品(LibISDB系すべて)を先にビルド
+      - name: すべての依存部品を先にビルド
         shell: pwsh
         run: |
-          $projs = Get-ChildItem -Path src -Recurse -Filter "LibISDB*.vcxproj"
+          $projs = Get-ChildItem -Path src -Recurse -Filter "*.vcxproj" | Where-Object { $_.Name -notin @("TVTest.vcxproj", "Help.vcxproj") }
           foreach ($proj in $projs) {
-            msbuild $proj.FullName /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0
+            Write-Host "Building $($proj.Name)..."
+            msbuild $proj.FullName /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 /m
           }
 
       - name: TVTestをビルド (64bit)
-        run: msbuild src\TVTest.sln /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0
+        run: msbuild src\TVTest.sln /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 /m
 
       - name: 完成品をZIPにまとめる
         uses: actions/upload-artifact@v4
