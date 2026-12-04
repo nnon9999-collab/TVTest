@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - name: ソースコードを取得
         uses: actions/checkout@v4
@@ -16,7 +16,7 @@ jobs:
         uses: microsoft/setup-msbuild@v2
 
       - name: TVTestをビルド (64bit)
-        run: msbuild src\TVTest.sln /m /p:Configuration=Release /p:Platform=x64
+        run: msbuild src\TVTest.sln /m /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0
 
       - name: 完成品をZIPにまとめる
         uses: actions/upload-artifact@v4
