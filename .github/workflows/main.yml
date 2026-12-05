@@ -1,4 +1,4 @@
-name: Build TVTest
+name: Build TVTest (x64 & x86)
 
 on:
   workflow_dispatch:
@@ -15,24 +15,37 @@ jobs:
       - name: ビルドツールの準備
         uses: microsoft/setup-msbuild@v2
 
-      - name: すべての依存部品を先にビルド
+      - name: 64bit版 (x64) の依存部品と本体をビルド
         shell: pwsh
         run: |
           $projs = Get-ChildItem -Path src -Recurse -Filter "*.vcxproj" | Where-Object { $_.Name -notin @("TVTest.vcxproj", "Help.vcxproj") }
           foreach ($proj in $projs) {
-            Write-Host "Building $($proj.Name)..."
             msbuild $proj.FullName /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 /m
           }
+          msbuild src\TVTest.sln /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 /m
 
-      - name: TVTestをビルド (64bit)
-        run: msbuild src\TVTest.sln /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 /m
+      - name: 32bit版 (Win32) の依存部品と本体をビルド
+        shell: pwsh
+        run: |
+          $projs = Get-ChildItem -Path src -Recurse -Filter "*.vcxproj" | Where-Object { $_.Name -notin @("TVTest.vcxproj", "Help.vcxproj") }
+          foreach ($proj in $projs) {
+            msbuild $proj.FullName /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 /m
+          }
+          msbuild src\TVTest.sln /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 /m
+
+      - name: 出力ファイルを整理してまとめる
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist\TVTest_x64, dist\TVTest_x86 | Out-Null
+          Get-ChildItem -Path src -Recurse -Include *.exe,*.dll,*.tvtp | Where-Object { $_.FullName -match "x64\\Release" } | Copy-Item -Destination dist\TVTest_x64 -Force
+          Copy-Item -Path data\* -Destination dist\TVTest_x64 -Recurse -Force
+          Copy-Item -Path doc -Destination dist\TVTest_x64\doc -Recurse -Force
+          Get-ChildItem -Path src -Recurse -Include *.exe,*.dll,*.tvtp | Where-Object { $_.FullName -match "(Win32\\Release|src\\Release)" } | Copy-Item -Destination dist\TVTest_x86 -Force
+          Copy-Item -Path data\* -Destination dist\TVTest_x86 -Recurse -Force
+          Copy-Item -Path doc -Destination dist\TVTest_x86\doc -Recurse -Force
 
       - name: 完成品をZIPにまとめる
         uses: actions/upload-artifact@v4
         with:
-          name: TVTest-x64
-          path: |
-            src/x64/Release/TVTest.exe
-            src/x64/Release/*.dll
-            src/x64/Release/Plugins/*.tvtp
-            data/
+          name: TVTest-Complete-x64-x86
+          path: dist/
